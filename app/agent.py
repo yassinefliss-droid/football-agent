@@ -12,6 +12,7 @@ from functools import lru_cache
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import tool
+from langgraph.errors import GraphRecursionError
 
 from app.config import settings
 from app.llm import get_llm
@@ -65,11 +66,36 @@ Rules:
   Use LIKE '%World Cup%' carefully: it also matches 'FIFA World Cup qualification'.
 - The year of a match is substr(date, 1, 4).
 - When you use search_football_knowledge, cite the sources as [title].
+- Use only what the tools returned. If the tools do not give an answer (no rows, passages without the fact),
+  say so plainly ("I could not find this in the database or the articles"). Never fill the gap from memory:
+  no prize money, dates, scorers or counts that no tool returned. Empty or missing data is not a zero.
+- If a question has several parts, answer each part from the tools and state which part you could not find.
+- Stop as soon as you have what you need: do not repeat a query that already worked.
 - Answer concisely, in the language of the question.
 
 Database schema:
 {schema}
 """
+
+
+def get_callbacks() -> list:
+    """Langfuse tracing (optional): every question becomes a trace with the LLM calls, tool calls,
+    inputs/outputs, latency and token usage. Enabled only when the Langfuse keys are set."""
+    if not (settings.langfuse_public_key and settings.langfuse_secret_key):
+        return []
+    try:
+        from langfuse.langchain import CallbackHandler
+    except ImportError:
+        return []
+    return [CallbackHandler()]
+
+
+def flush_traces() -> None:
+    """Send pending traces now (matters for short-lived processes such as the evaluation script)."""
+    if get_callbacks():
+        from langfuse import get_client
+
+        get_client().flush()
 
 
 @lru_cache
@@ -81,10 +107,20 @@ def get_agent():
 def ask(question: str) -> dict:
     """Run the agent and return the answer plus a trace of the tool calls (for the UI and the evaluation)."""
     start = time.perf_counter()
-    result = get_agent().invoke(
-        {"messages": [{"role": "user", "content": question}]},
-        config={"recursion_limit": 15},  # hard stop: an agent must never loop forever
-    )
+    try:
+        result = get_agent().invoke(
+            {"messages": [{"role": "user", "content": question}]},
+            config={
+                "recursion_limit": 15,  # hard stop: an agent must never loop forever
+                "callbacks": get_callbacks(),
+                "run_name": "football-agent",
+                "metadata": {"llm_provider": settings.llm_provider},
+            },
+        )
+    except GraphRecursionError:  # found by the RAGET evaluation: answer cleanly instead of crashing
+        return {"answer": "I could not find a reliable answer to this question with my tools "
+                          "(the search did not converge). Try rephrasing it or splitting it into simpler questions.",
+                "tool_calls": [], "latency_s": round(time.perf_counter() - start, 2)}
     messages = result["messages"]
 
     tool_calls = []

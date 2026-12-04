@@ -8,6 +8,10 @@ langchain>=1.0
 langgraph>=1.0
 langchain-ollama>=1.0
 langchain-groq>=1.0
+langchain-openai>=1.0
+
+# Traceability (optional: active only if the LANGFUSE_* keys are set)
+langfuse>=3.0
 
 # RAG: vector database + local embedding models (ONNX, no PyTorch needed)
 qdrant-client[fastembed]>=1.12
@@ -20,3 +24,8 @@ streamlit>=1.35
 # Tests
 pytest>=8.0
 httpx>=0.27
+
+# Judge study (eval/judge): LLM-as-a-Judge vs human annotations
+scipy>=1.11
+deepeval>=3.0
+giskard>=3.0

@@ -20,4 +20,10 @@ def get_llm() -> BaseChatModel:
 
         return ChatOllama(model=settings.ollama_model, base_url=settings.ollama_base_url, temperature=0)
 
-    raise ValueError(f"Unknown LLM_PROVIDER: {settings.llm_provider!r} (use 'ollama' or 'groq')")
+    if settings.llm_provider == "azure":
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(model=settings.azure_deployment, base_url=settings.azure_base_url,
+                          api_key=settings.azure_api_key, temperature=0)
+
+    raise ValueError(f"Unknown LLM_PROVIDER: {settings.llm_provider!r} (use 'ollama', 'groq' or 'azure')")
