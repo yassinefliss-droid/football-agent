@@ -27,19 +27,22 @@ Measured with `python eval/run_eval.py` on 26 hand-written questions (15 SQL, 9 
 Gold answers for SQL questions are computed live from the database, so the test set stays
 valid when the dataset is updated. Full report: [`eval/results.md`](eval/results.md).
 
-| Metric | Result |
-|---|---|
-| Retrieval hit rate@5 (9 RAG questions) — dense / BM25 / **hybrid** | 89% / 100% / 100% |
-| Answer accuracy — SQL questions | 53% (8/15) |
-| Answer accuracy — RAG questions | 89% (8/9) |
-| Answer accuracy — all questions | 62% (16/26) |
-| Correct tool routing | 96% (25/26)* |
-| Median latency (Ollama `qwen2.5:7b`, local laptop) | 42 s |
+| Metric | Ollama `qwen2.5:7b` (local) | Azure `gpt-4.1-mini` (2 runs) |
+|---|---|---|
+| Retrieval hit rate@5 (9 RAG questions) — dense / BM25 / **hybrid** | 89% / 100% / 100% | same (no LLM involved) |
+| Answer accuracy — SQL questions | 53% (8/15) | 100% (15/15) in both runs |
+| Answer accuracy — RAG questions | 89% (8/9) | 100% (9/9) / 89% (8/9) |
+| Answer accuracy — all questions | 62% (16/26) | 100% (26/26) / 96% (25/26) |
+| Correct tool routing | 96% (25/26)* | 96% (25/26) / 92% (24/26) |
+| Median latency | 42 s (local laptop) | 2.4 s / 2.8 s |
 
-\* Routing counts a question as correct when the expected tool was called. The two mixed
+The Azure column was measured twice with the same code: the agent is not deterministic, so the two runs differ by one
+question. The Qwen report is kept in [`eval/results_qwen2.5-7b_local.md`](eval/results_qwen2.5-7b_local.md).
+
+\* Routing counts a question as correct when the expected tool was called. For Qwen, the two mixed
 questions only called SQL: the host country came from the model's memory, not from a source.
 
-**Error analysis.** Most SQL failures come from tournament filtering: the model matches
+**Error analysis (Qwen 7B).** Most SQL failures come from tournament filtering: the model matches
 `LIKE '%World Cup%'`, which also counts qualifiers, despite a warning in the prompt. Other
 failures: counting only home matches, counting `'Draw'` as a winner, using `COUNT` instead of
 `SUM`. One RAG question was routed to SQL. With 26 questions the confidence interval is wide

@@ -73,7 +73,7 @@ def eval_agent(questions: list[dict]) -> tuple[list[str], list[dict]]:
     flush_traces()
     lines = ["## Agent: end-to-end accuracy", "",
              f"LLM: `{settings.llm_provider}` "
-             f"(`{settings.groq_model if settings.llm_provider == 'groq' else settings.ollama_model}`)", "",
+             f"(`{ {'groq': settings.groq_model, 'azure': settings.azure_deployment}.get(settings.llm_provider, settings.ollama_model) }`)", "",
              "| Question type | Correct answers | Correct tool routing | Median latency |", "|---|---|---|---|"]
     for qtype in ["sql", "rag", "mixed", "all"]:
         subset = [d for d in details if qtype == "all" or d["type"] == qtype]

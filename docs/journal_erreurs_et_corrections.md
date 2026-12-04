@@ -69,6 +69,15 @@ Sur 48 questions (agent amélioré seulement) : 87,5 % (42/48). Pas de comparais
 | 30 | Un test « sans clé » passait la clé quand même | Un paramètre par défaut s'applique quand on passe `undefined` | Le test attendait 401 et recevait 500 | Utiliser `null` pour « pas de clé » | Corrigé |
 | 31 | La clé configurée dans `gateway/.env` était ignorée | La passerelle ne lisait pas le fichier `.env` | L'avertissement « authentication is disabled » persistait malgré la clé | Scripts `dev` et `start` avec `--env-file-if-exists=.env` | Corrigé |
 
+## 7. Réévaluation des 26 questions avec Azure
+
+| # | Symptôme | Cause | Diagnostic | Correction | État |
+|---|---|---|---|---|---|
+| 32 | Le rapport indiquait « LLM: azure (qwen2.5:7b) » | `run_eval.py` ne connaissait que Groq et Ollama pour afficher le nom du modèle | Relecture de l'en-tête du rapport | Le nom du modèle suit maintenant le fournisseur (Azure : le déploiement) | Corrigé |
+| 33 | Deux passages identiques ont donné 26/26 puis 25/26 | L'agent n'est pas déterministe | Comparaison des deux rapports | Les deux passages sont publiés dans le README, pas le meilleur seul | Documenté |
+| 34 | `rag_06` (nombre d'équipes à la CAN 1957) : l'agent répond « quatre » via SQL au lieu de chercher dans les articles | Il choisit SQL pour une question de comptage même quand la réponse est dans le texte | Trace des appels d'outils (`query_database` au lieu de `search_football_knowledge`) | Non corrigé | **Non résolu** |
+| 35 | `rag_09` (vainqueur de la CAN 2004) routé vers SQL | Même cause | Trace des appels d'outils | Réponse correcte malgré le mauvais outil | **Non résolu** (sans effet sur la justesse) |
+
 ## Ce que j'en retiens, pour l'entretien
 
 1. **Un score n'est pas une mesure tant qu'on n'a pas lu les cas.** Le premier rapport RAGET donnait des zéros qui étaient des erreurs d'API : relire les réponses a évité de les présenter comme des défauts de l'agent.
