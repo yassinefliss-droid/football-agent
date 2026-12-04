@@ -48,7 +48,7 @@ def eval_retrieval(questions: list[dict], k: int) -> list[str]:
 
 
 def eval_agent(questions: list[dict]) -> tuple[list[str], list[dict]]:
-    from app.agent import ask
+    from app.agent import ask, flush_traces
 
     details = []
     for q in questions:
@@ -70,6 +70,7 @@ def eval_agent(questions: list[dict]) -> tuple[list[str], list[dict]]:
                         "tools": sorted(called), "latency_s": result["latency_s"]})
         print(f"{'OK ' if correct else 'KO '} {q['id']}  {result['latency_s']:>5}s  {q['question'][:70]}")
 
+    flush_traces()
     lines = ["## Agent: end-to-end accuracy", "",
              f"LLM: `{settings.llm_provider}` "
              f"(`{settings.groq_model if settings.llm_provider == 'groq' else settings.ollama_model}`)", "",
