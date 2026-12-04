@@ -14,3 +14,11 @@ services:
     ports: ["8000:8000"]
     env_file: .env
     extra_hosts: ["host.docker.internal:host-gateway"]
+
+  gateway:
+    build: ./gateway
+    ports: ["3000:3000"]
+    environment:
+      UPSTREAM_URL: http://api:8000
+      GATEWAY_API_KEYS: ${GATEWAY_API_KEYS:-}
+    depends_on: [api]
