@@ -3,3 +3,6 @@ __pycache__/
 .env
 data/
 eval/results.json
+streamlit.log
+eval/judge/data/run_all.log
+.venv-giskard2/

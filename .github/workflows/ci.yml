@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: pytest -q   # unit tests: fake LLM, no network
+
+  eval-regression:
+    # Runs the real agent (Groq) on the question set and blocks the PR if scores drop vs eval/judge/baseline.json.
+    # Skipped on forks / when the GROQ_API_KEY secret is not configured.
+    runs-on: ubuntu-latest
+    needs: tests
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      LLM_PROVIDER: groq
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Skip when no API key
+        if: ${{ env.GROQ_API_KEY == '' }}
+        run: echo "GROQ_API_KEY not set: regression gate skipped" && exit 0
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: football-data-v1   # database + Qdrant index: bump the suffix to rebuild
+      - run: python -c "from app.bootstrap import ensure_data; ensure_data()"
+        if: ${{ env.GROQ_API_KEY != '' }}
+      - run: python eval/run_eval.py
+        if: ${{ env.GROQ_API_KEY != '' }}
+      - run: python -m eval.judge.regression --tolerance 0.10
+        if: ${{ env.GROQ_API_KEY != '' }}
